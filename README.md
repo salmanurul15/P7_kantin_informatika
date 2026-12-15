@@ -1,5 +1,5 @@
 # kantin_informatika
-
+![Periksa Aplikasi](https://github.com/salmanurul15/P7_kantin_informatika/actions/workflows/periksa.yml/badge.svg)
 A new Flutter project.
 
 ## Getting Started
