@@ -1,13 +1,12 @@
-
 import 'package:flutter/material.dart';
 
-import 'menu.dart';
-import 'model/draft_pesanan.dart';
-import 'model/pesanan.dart';
-import 'layanan_api.dart';
-import 'galat_api.dart';
-import 'kunci_idempoten.dart';
-
+import '../model/menu.dart';
+import '../model/draft_pesanan.dart';
+import '../model/pesanan.dart';
+import '../service/layanan_api.dart';
+import '../service/galat_api.dart';
+import '../lokal/sumber_lokal_pesanan.dart';
+import '../repository/repositori_pesanan_api.dart';
 class FormPesanan extends StatefulWidget {
   const FormPesanan({super.key, required this.menu});
 
@@ -29,48 +28,64 @@ class _FormPesananState extends State<FormPesanan> {
   int _jumlahPorsi = 1;
 
   Future<void> _kirim() async {
-    if (_sedangKirim) return;
-    if (!_kunciForm.currentState!.validate()) return;
+  if (_sedangKirim) return;
+  if (!_kunciForm.currentState!.validate()) return;
 
-    _kunciForm.currentState!.save();
+  _kunciForm.currentState!.save();
+
+  setState(() {
+    _galatNama = null;
+    _galatCatatan = null;
+    _sedangKirim = true;
+  });
+
+  try {
+    final repositori = RepositoriPesananApi(
+      layanan: LayananApi(),
+      lokal: SumberLokalPesanan(),
+    );
+
+    final hasil = await repositori.buatPesanan(
+      _bangunDraft(),
+    );
+
+    if (!mounted) return;
+
+    if (hasil.diantrekan) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Pesanan disimpan. Menunggu terkirim saat jaringan tersedia.',
+          ),
+        ),
+      );
+
+      Navigator.pop(context);
+    } else {
+      Navigator.pop<Pesanan>(
+        context,
+        hasil.pesanan!,
+      );
+    }
+  } on GagalValidasi catch (e) {
+    if (!mounted) return;
 
     setState(() {
-      _galatNama = null;
-      _galatCatatan = null;
-      _sedangKirim = true;
+      _galatNama = e.kolom['nama_pembeli']?.first;
+      _galatCatatan = e.kolom['catatan']?.first;
     });
+  } on GagalApi catch (e) {
+    if (!mounted) return;
 
-    try {
-      final pesanan = await LayananApi().kirimPesanan(
-        _bangunDraft(),
-        kunciIdempoten: buatKunciIdempoten(),
-      );
-
-      if (!mounted) return;
-
-      Navigator.pop<Pesanan>(context, pesanan);
-
-    } on GagalValidasi catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        _galatNama = e.kolom['nama_pembeli']?.first;
-        _galatCatatan = e.kolom['catatan']?.first;
-      });
-
-    } on GagalApi catch (e) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.pesan)),
-      );
-
-    } finally {
-      if (mounted) {
-        setState(() => _sedangKirim = false);
-      }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(e.pesan)),
+    );
+  } finally {
+    if (mounted) {
+      setState(() => _sedangKirim = false);
     }
   }
+}
 
   DraftPesanan _bangunDraft() => DraftPesanan(
         namaPembeli: _nama,
@@ -153,12 +168,7 @@ class _FormPesananState extends State<FormPesanan> {
                     border: const OutlineInputBorder(),
                     errorText: _galatNama,
                   ),
-                  validator: (nilai) {
-                    if (nilai == null || nilai.trim().isEmpty) {
-                      return 'Nama pembeli wajib diisi';
-                    }
-                    return null;
-                  },
+              
                   onSaved: (nilai) {
                     _nama = nilai!.trim();
                   },

@@ -46,3 +46,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# File lokal dan hasil build Android
+log_fcm.txt
+/android/build/

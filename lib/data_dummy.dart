@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'menu.dart';
+import 'model/menu.dart';
 
 const String jsonMenu = '''
 {

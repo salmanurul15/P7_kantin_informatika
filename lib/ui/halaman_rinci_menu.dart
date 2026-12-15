@@ -1,9 +1,9 @@
 
 import 'package:flutter/material.dart';
 
-import 'menu.dart';
-import 'form_pesanan.dart';
-import 'model/pesanan.dart';
+import '../model/menu.dart';
+import '../ui/form_pesanan.dart';
+import '../model/pesanan.dart';
 
 class HalamanRinciMenu extends StatefulWidget {
   const HalamanRinciMenu({super.key, required this.menu});
